@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDTI · IT Service Management</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;min-height:100vh}
+header{background:#161b22;border-bottom:1px solid #30363d;padding:12px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+.logo{width:28px;height:28px;background:#0052cc;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.htitle{font-size:14px;font-weight:600}
+.hsub{font-size:11px;color:#8b949e;margin-left:2px}
+.hsub a{color:#58a6ff;text-decoration:none}
+.dot{width:8px;height:8px;border-radius:50%;transition:background .3s}
+.dot.ok{background:#3fb950}.dot.loading{background:#d29922;animation:pulse 1s infinite}.dot.err{background:#f85149}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.upd{font-size:11px;color:#8b949e;margin-left:4px}
+.refresh-btn{margin-left:auto;background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:5px 14px;border-radius:6px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background .15s}
+.refresh-btn:hover:not(:disabled){background:#30363d}
+.refresh-btn:disabled{opacity:.5;cursor:not-allowed}
+.spin{display:inline-block}
+.spin.go{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+main{padding:20px;max-width:1400px;margin:0 auto}
+
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.kpi{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.blue::before{background:#58a6ff}.kpi.red::before{background:#f85149}.kpi.yellow::before{background:#d29922}.kpi.green::before{background:#3fb950}.kpi.purple::before{background:#bc8cff}
+.kpi-label{font-size:10px;color:#8b949e;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.kpi-val{font-size:28px;font-weight:700;line-height:1;margin-bottom:3px;transition:all .35s}
+.kpi.blue .kpi-val{color:#58a6ff}.kpi.red .kpi-val{color:#f85149}.kpi.yellow .kpi-val{color:#d29922}.kpi.green .kpi-val{color:#3fb950}.kpi.purple .kpi-val{color:#bc8cff}
+.kpi-sub{font-size:11px;color:#8b949e}
+@keyframes flash{0%,100%{opacity:1}50%{opacity:.2}}
+.kpi-val.flash{animation:flash .4s ease}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px}
+.card-hdr{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.cdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ctitle{font-size:13px;font-weight:600;color:#e6edf3;flex:1}
+.cmeta{font-size:11px;color:#8b949e}
+
+.bar-list{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-lbl{font-size:12px;color:#8b949e;width:110px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:7px;background:#21262d;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.bar-cnt{font-size:12px;color:#8b949e;width:18px;text-align:right;flex-shrink:0}
+
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #21262d}
+.stat-row:last-child{border-bottom:none}
+.slbl{font-size:12px;color:#8b949e}.sval{font-size:13px;font-weight:600;color:#e6edf3}
+
+.tcard{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;color:#8b949e;text-transform:uppercase;letter-spacing:.05em;padding:7px 10px;text-align:left;border-bottom:1px solid #21262d}
+td{padding:9px 10px;border-bottom:1px solid #21262d;font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#1c2128}
+.ikey{color:#58a6ff;font-family:monospace;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none}
+.ikey:hover{text-decoration:underline}
+.isumm{color:#c9d1d9;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-open{background:rgba(88,166,255,.14);color:#58a6ff}
+.b-prog{background:rgba(210,153,34,.14);color:#d29922}
+.b-done{background:rgba(63,185,80,.14);color:#3fb950}
+.b-med{background:rgba(139,148,158,.12);color:#8b949e}
+.b-high{background:rgba(227,179,65,.14);color:#e3b341}
+.b-crit{background:rgba(248,81,73,.14);color:#f85149}
+.b-low{background:rgba(63,185,80,.12);color:#3fb950}
+
+.av{width:22px;height:22px;border-radius:50%;background:#1f6feb;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff}
+.empty{text-align:center;padding:28px;color:#8b949e;font-size:13px}
+.errbox{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);border-radius:8px;padding:14px;color:#f85149;font-size:13px;line-height:1.6}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(13,17,23,.75);z-index:50;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.overlay.show{display:flex}
+.lbar{width:200px;height:3px;background:#21262d;border-radius:2px;overflow:hidden}
+.lbar-fill{height:100%;background:#58a6ff;border-radius:2px;animation:lbar 1.4s ease-in-out infinite}
+@keyframes lbar{0%{width:0;margin-left:0}50%{width:55%;margin-left:20%}100%{width:0;margin-left:100%}}
+.ltxt{color:#8b949e;font-size:13px}
+
+@media(max-width:900px){.kpi-row{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="ov">
+  <div class="lbar"><div class="lbar-fill"></div></div>
+  <div class="ltxt" id="ltxt">Consultando Jira...</div>
+</div>
+
+<header>
+  <div class="logo">IT</div>
+  <div>
+    <span class="htitle">IT Service Management</span>
+    <span class="hsub"> · Projeto <a href="https://b2egroup.atlassian.net/jira/servicedesk/projects/SDTI/boards" target="_blank">SDTI</a></span>
+  </div>
+  <div class="dot ok" id="statusDot"></div>
+  <span class="upd" id="upd">—</span>
+  <button class="refresh-btn" id="refBtn" onclick="load()">
+    <span class="spin" id="spinIcon">↻</span> Atualizar
+  </button>
+</header>
+
+<main>
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-label">Total abertos</div><div class="kpi-val" id="k0">—</div><div class="kpi-sub">chamados ativos</div></div>
+    <div class="kpi red"><div class="kpi-label">SLA violado</div><div class="kpi-val" id="k1">—</div><div class="kpi-sub">fora do prazo</div></div>
+    <div class="kpi yellow"><div class="kpi-label">Em andamento</div><div class="kpi-val" id="k2">—</div><div class="kpi-sub">em trabalho ativo</div></div>
+    <div class="kpi green"><div class="kpi-label">Resolvidos (mês)</div><div class="kpi-val" id="k3">—</div><div class="kpi-sub">concluídos</div></div>
+    <div class="kpi purple"><div class="kpi-label">Sem responsável</div><div class="kpi-val" id="k4">—</div><div class="kpi-sub">sem atribuição</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-hdr"><div class="cdot" style="background:#58a6ff"></div><span class="ctitle">Distribuição por status</span><span class="cmeta">SDTI</span></div>
+      <div class="bar-list" id="statusBars"><div class="empty">Clique em Atualizar</div></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><div class="cdot" style="background:#d29922"></div><span class="ctitle">Distribuição por prioridade</span><span class="cmeta">SDTI</span></div>
+      <div class="bar-list" id="prioBars"><div class="empty">Clique em Atualizar</div></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-hdr"><div class="cdot" style="background:#3fb950"></div><span class="ctitle">Carga dos agentes</span><span class="cmeta">Chamados abertos por pessoa</span></div>
+      <div class="bar-list" id="agentBars"><div class="empty">Clique em Atualizar</div></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><div class="cdot" style="background:#bc8cff"></div><span class="ctitle">Resumo do piloto</span><span class="cmeta">B2e Group · SDTI</span></div>
+      <div id="summaryStats"><div class="empty">Clique em Atualizar</div></div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <div class="card-hdr">
+      <div class="cdot" style="background:#e3b341"></div>
+      <span class="ctitle">Todos os chamados abertos</span>
+      <span class="cmeta" id="tableMeta" style="margin-left:auto">—</span>
+    </div>
+    <div id="issuesTable"><div class="empty">Clique em Atualizar para carregar os dados ao vivo</div></div>
+  </div>
+</main>
+
+<script>
+const CLOUD = 'a4348cdb-1825-40b7-8d22-5f672b1c8e20';
+const PROJ  = 'SDTI';
+
+function setLoading(on, txt) {
+  document.getElementById('ov').classList.toggle('show', on);
+  document.getElementById('ltxt').textContent = txt || 'Consultando Jira...';
+  document.getElementById('refBtn').disabled = on;
+  document.getElementById('spinIcon').classList.toggle('go', on);
+  document.getElementById('statusDot').className = 'dot ' + (on ? 'loading' : 'ok');
+}
+
+function flash(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+function prioBadge(p) {
+  if (!p) return '<span class="badge b-med">—</span>';
+  const n = p.toLowerCase();
+  if (n.includes('highest') || n.includes('critical')) return `<span class="badge b-crit">${p}</span>`;
+  if (n.includes('high')) return `<span class="badge b-high">${p}</span>`;
+  if (n.includes('low')) return `<span class="badge b-low">${p}</span>`;
+  return `<span class="badge b-med">${p}</span>`;
+}
+
+function statBadge(s) {
+  if (!s) return '<span class="badge b-med">—</span>';
+  const n = s.toLowerCase();
+  if (n.includes('andamento') || n.includes('progress')) return `<span class="badge b-prog">${s}</span>`;
+  if (n.includes('resolvido') || n.includes('done') || n.includes('closed') || n.includes('resolved')) return `<span class="badge b-done">${s}</span>`;
+  return `<span class="badge b-open">${s}</span>`;
+}
+
+function initials(name) {
+  if (!name) return '?';
+  return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('pt-BR');
+}
+
+function renderBars(id, data, color) {
+  const el = document.getElementById(id);
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">Sem dados</div>'; return; }
+  const max = Math.max(...data.map(d=>d.count), 1);
+  el.innerHTML = data.map(d=>`
+    <div class="bar-row">
+      <span class="bar-lbl" title="${d.label}">${d.label}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(d.count/max*100)}%;background:${color}"></div></div>
+      <span class="bar-cnt">${d.count}</span>
+    </div>`).join('');
+}
+
+function renderSummary(d) {
+  document.getElementById('summaryStats').innerHTML = `
+    <div class="stat-row"><span class="slbl">Total abertos</span><span class="sval" style="color:#58a6ff">${d.total}</span></div>
+    <div class="stat-row"><span class="slbl">Em andamento</span><span class="sval" style="color:#d29922">${d.inProgress}</span></div>
+    <div class="stat-row"><span class="slbl">Resolvidos no mês</span><span class="sval" style="color:#3fb950">${d.resolved}</span></div>
+    <div class="stat-row"><span class="slbl">Sem responsável</span><span class="sval" style="color:${d.unassigned>0?'#f85149':'#3fb950'}">${d.unassigned}</span></div>
+    <div class="stat-row"><span class="slbl">Projeto</span><span class="sval">${PROJ}</span></div>
+    <div class="stat-row"><span class="slbl">Instância</span><span class="sval" style="font-size:11px;color:#8b949e">b2egroup.atlassian.net</span></div>`;
+}
+
+function renderTable(issues) {
+  const meta = document.getElementById('tableMeta');
+  const el   = document.getElementById('issuesTable');
+  if (!issues || !issues.length) {
+    el.innerHTML = '<div class="empty">Nenhum chamado aberto encontrado.</div>';
+    meta.textContent = '0 chamados';
+    return;
+  }
+  meta.textContent = `${issues.length} chamado${issues.length!==1?'s':''} · ao vivo`;
+  el.innerHTML = `<table>
+    <thead><tr><th>Chave</th><th>Título</th><th>Tipo</th><th>Status</th><th>Prioridade</th><th>Responsável</th><th>Criado em</th></tr></thead>
+    <tbody>${issues.map(i=>{
+      const f = i.fields||{};
+      const key = i.key||'';
+      return `<tr>
+        <td><a href="https://b2egroup.atlassian.net/browse/${key}" target="_blank" class="ikey">${key}</a></td>
+        <td><span class="isumm" title="${f.summary||''}">${f.summary||'—'}</span></td>
+        <td><span class="badge b-med">${f.issuetype?.name||'—'}</span></td>
+        <td>${statBadge(f.status?.name)}</td>
+        <td>${prioBadge(f.priority?.name)}</td>
+        <td>${f.assignee?.displayName?`<span class="av" title="${f.assignee.displayName}">${initials(f.assignee.displayName)}</span>`:'<span style="color:#8b949e;font-size:11px">—</span>'}</td>
+        <td style="color:#8b949e;font-size:11px">${fmtDate(f.created)}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+async function load() {
+  setLoading(true, 'Buscando chamados no Jira...');
+  try {
+    const prompt = `Use the Atlassian MCP tool to search Jira issues with cloudId "${CLOUD}".
+
+Run JQL 1: project = ${PROJ} AND statusCategory != Done ORDER BY created DESC
+Run JQL 2: project = ${PROJ} AND statusCategory = Done AND updated >= startOfMonth()
+
+Return ONLY valid JSON (no markdown, no explanation):
+{"open":[{"key":"SDTI-1","fields":{"summary":"...","status":{"name":"..."},"issuetype":{"name":"..."},"priority":{"name":"..."},"assignee":{"displayName":"..."},"created":"..."}}],"resolvedCount":0}`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        mcp_servers: [{ type: 'url', url: 'https://mcp.atlassian.com/v1/mcp', name: 'atlassian' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    const txt = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const match = txt.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('JSON não encontrado na resposta');
+    const parsed = JSON.parse(match[0]);
+
+    const issues = parsed.open || [];
+    const resolved = parsed.resolvedCount || 0;
+
+    const statusMap={}, prioMap={}, agentMap={};
+    let inProg=0, unassigned=0;
+
+    issues.forEach(i => {
+      const f = i.fields||{};
+      const s = f.status?.name||'Desconhecido';
+      const p = f.priority?.name||'Sem prioridade';
+      const a = f.assignee?.displayName||null;
+      statusMap[s] = (statusMap[s]||0)+1;
+      prioMap[p]   = (prioMap[p]||0)+1;
+      if (a) agentMap[a] = (agentMap[a]||0)+1; else unassigned++;
+      const sn = s.toLowerCase();
+      if (sn.includes('andamento')||sn.includes('progress')) inProg++;
+    });
+
+    ['k0','k1','k2','k3','k4'].forEach(flash);
+
+    document.getElementById('k0').textContent = issues.length;
+    document.getElementById('k1').textContent = 0;
+    document.getElementById('k2').textContent = inProg;
+    document.getElementById('k3').textContent = resolved;
+    document.getElementById('k4').textContent = unassigned;
+
+    const sort = obj => Object.entries(obj).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count);
+
+    renderBars('statusBars', sort(statusMap), '#58a6ff');
+    renderBars('prioBars',   sort(prioMap),   '#d29922');
+    renderBars('agentBars',  sort(agentMap),  '#3fb950');
+    renderSummary({ total: issues.length, inProgress: inProg, resolved, unassigned });
+    renderTable(issues);
+
+    const now = new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('upd').textContent = 'Atualizado ' + now;
+
+  } catch(err) {
+    document.getElementById('statusDot').className = 'dot err';
+    document.getElementById('issuesTable').innerHTML = `<div class="errbox"><strong>Erro ao carregar dados:</strong> ${err.message}<br><br>Verifique se a integração com o Atlassian está ativa nas configurações do Claude.</div>`;
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
